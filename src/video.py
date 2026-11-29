@@ -15,6 +15,7 @@ package (which bundles a static binary), so no apt packages are required on Stre
 No Streamlit import here: this module is UI-independent and unit-testable.
 """
 import hashlib
+import os
 import re
 import shutil
 import subprocess
@@ -94,7 +95,9 @@ def transcode_h264(src, dst, crf=14):
         raise VideoError(f"Cannot convert {src.name} to H.264: ffmpeg is not available. "
                          "Install it with `pip install imageio-ffmpeg`.")
     dst.parent.mkdir(parents=True, exist_ok=True)
-    tmp = Path(tempfile.mkstemp(suffix=".mp4", dir=dst.parent)[1])
+    fd, tmp_name = tempfile.mkstemp(suffix=".mp4", dir=dst.parent)
+    os.close(fd)
+    tmp = Path(tmp_name)
     cmd = [exe, "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-an",
            "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-pix_fmt", "yuv420p",
            "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-movflags", "+faststart", str(tmp)]

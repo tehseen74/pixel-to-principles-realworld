@@ -1,4 +1,5 @@
 """Computer-vision helpers used by the Experiment Lab (colour sampling, calibration, kinematics)."""
+import cv2
 import numpy as np
 import pytest
 
@@ -33,6 +34,47 @@ def test_track_returns_pixels_and_sampled_colour_tracks_same_object(video):
 def test_sampling_grey_background_is_rejected(video):
     with pytest.raises(vision.TrackingError):
         vision.hsv_ranges_from_sample(vision.read_frame(video, 0), (5, 5))
+
+
+@pytest.mark.parametrize("hsv", [(5, 220, 210), (55, 190, 180), (112, 220, 220), (160, 200, 190)])
+def test_sampling_tracks_different_object_colours(tmp_path, hsv):
+    bgr = cv2.cvtColor(np.uint8([[[*hsv]]]), cv2.COLOR_HSV2BGR)[0, 0]
+    path = tmp_path / f"colour-{hsv[0]}.mp4"
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 30, (320, 240))
+    for i in range(20):
+        frame = np.full((240, 320, 3), 30, np.uint8)
+        cv2.circle(frame, (100 + 5 * i, 100), 8, tuple(int(c) for c in bgr), -1)
+        writer.write(frame)
+    writer.release()
+    ranges, sampled = vision.hsv_ranges_from_sample(vision.read_frame(path, 0), (100, 100), radius=1)
+    assert sampled[1] > 150 and sampled[2] > 150
+    result = vision.track_video(path, hsv_ranges=ranges)
+    assert result.n_detected == result.n_frames == 20
+    assert result.pixels[0, 0] == pytest.approx(100, abs=1.5)
+
+
+@pytest.mark.parametrize("hue", [0, 1, 179])
+def test_sampled_hue_wraparound_matches_both_sides(hue):
+    rgb = cv2.cvtColor(np.uint8([[[hue, 240, 220]]]), cv2.COLOR_HSV2RGB)
+    frame = np.tile(rgb, (9, 9, 1))
+    ranges, sampled = vision.hsv_ranges_from_sample(frame, (4, 4), radius=2, h_tol=8)
+    assert len(ranges) == 2
+    assert sampled[0] == pytest.approx(hue, abs=1)
+    assert vision.mask_preview(frame, ranges).all()
+
+
+@pytest.mark.parametrize("hsv", [(0, 0, 200), (30, 200, 25)])
+def test_sampling_unsaturated_or_dark_object_is_rejected(hsv):
+    rgb = cv2.cvtColor(np.uint8([[[*hsv]]]), cv2.COLOR_HSV2RGB)
+    with pytest.raises(vision.TrackingError, match="dark or unsaturated"):
+        vision.hsv_ranges_from_sample(np.tile(rgb, (5, 5, 1)), (2, 2), radius=1)
+
+
+def test_component_click_coordinates_map_back_to_full_frame():
+    assert vision.image_point_to_frame((320, 180), (640, 360), (1080, 1920, 3)) == (960, 540)
+    pixels = np.array([[110, 150], [116, 153]], float)
+    data = vision.pixels_to_motion(pixels, [4, 7], 30, 20, (40, 200))
+    assert np.allclose(data, [[0, 3.5, 2.5], [0.1, 3.8, 2.35]])
 
 
 def test_wrong_colour_and_roi_fail_gracefully(video):
