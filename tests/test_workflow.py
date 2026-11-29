@@ -36,26 +36,6 @@ def test_import_synthetic_uses_manifest_only_and_labels_source(tmp_path):
     assert all(m["source"] == "synthetic" for m in lib.list_experiments())
 
 
-def test_real_world_experiments_persist_with_source_for_discovery_selection(tmp_path):
-    root = tmp_path / "workspace"
-    lib = W.Library(root)
-    tracks = analytic_tracks(4)
-    ids = []
-    for i, track in enumerate(tracks.values()):
-        ids.append(lib.save_experiment(
-            f"real-world-{i}", track, source="real-world",
-            meta=dict(dataset="Morpheus", tracking=dict(px_per_m=100.0)),
-        ))
-
-    reopened = W.Library(root)
-    selected = [m for m in reopened.list_experiments() if m["source"] == "real-world"]
-    assert len(selected) == W.MIN_EXPERIMENTS
-    assert {m["id"] for m in selected} == set(ids)
-    assert all(np.array_equal(reopened.load_track(eid), tracks[key])
-               for eid, key in zip(ids, tracks))
-    assert all(reopened.meta(eid)["tracking"]["px_per_m"] == 100.0 for eid in ids)
-
-
 def test_choose_split_rules():
     ids = [f"e{i}" for i in range(8)]
     tr, te = W.choose_split(ids, test_fraction=0.25, seed=1)

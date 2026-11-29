@@ -97,8 +97,7 @@ def page_header(title, sub=None):
 
 
 def exp_label(m):
-    source = m.get("source", "uploaded")
-    return f'{m["id"]} · {m.get("kind", "?")} · {source}'
+    return f'{m["id"]} · {m.get("kind", "?")} · {"synthetic" if m.get("source") == "synthetic" else "user"}'
 
 
 def load_tracks(lib, ids):

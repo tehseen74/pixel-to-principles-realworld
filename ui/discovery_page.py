@@ -78,27 +78,8 @@ def render():
     lib = get_lib()
     exps = lib.list_experiments()
     if len(exps) < W.MIN_EXPERIMENTS:
-        st.info(f"Equation discovery needs at least {W.MIN_EXPERIMENTS} saved experiments "
-                f"(you have {len(exps)}). Track more videos or import tracks in the Experiment Library.")
-        st.button("Open Experiment Library →", on_click=goto, args=("Experiment Library",))
-        return
-    source_mode = st.radio(
-        "Data sources",
-        ["Both (all sources)", "Synthetic only", "Real-world / uploaded only"],
-        horizontal=True,
-        key="discovery_source_mode",
-        help="Filtering never substitutes another source. Choose Both explicitly to pool datasets.",
-    )
-    if source_mode == "Synthetic only":
-        eligible = [m for m in exps if m.get("source") == "synthetic"]
-    elif source_mode == "Real-world / uploaded only":
-        eligible = [m for m in exps if m.get("source") != "synthetic"]
-    else:
-        eligible = exps
-    if len(eligible) < W.MIN_EXPERIMENTS:
-        st.info(f"{source_mode} has {len(eligible)} saved experiments; at least {W.MIN_EXPERIMENTS} "
-                "are required. Add more experiments from this source, or choose Both explicitly. "
-                "No other source will be substituted.")
+        st.info(f"At least {W.MIN_EXPERIMENTS} saved experiments are needed (you have {len(exps)}). "
+                "Track more videos, import track CSVs, or load the bundled synthetic set in the Experiment Library.")
         st.button("Open Experiment Library →", on_click=goto, args=("Experiment Library",))
         return
     gp_ok, gp_msg = gp_status()
@@ -106,15 +87,13 @@ def render():
         st.error(gp_msg)
         return
 
-    labels = {exp_label(m): m["id"] for m in eligible}
+    labels = {exp_label(m): m["id"] for m in exps}
     sel = st.multiselect("Experiments to use", list(labels), default=list(labels))
     ids = [labels[l] for l in sel]
     srcs = {lib.meta(i).get("source") for i in ids}
     if len(srcs) > 1:
-        st.warning("Selection mixes synthetic and real-world/uploaded data. Discovery will pool only the "
-                   "experiments selected above; results are not directly comparable to either source alone.")
-    if len(ids) < W.MIN_EXPERIMENTS:
-        st.warning(f"Select at least {W.MIN_EXPERIMENTS} experiments for discovery; {len(ids)} selected.")
+        st.warning("Selection mixes synthetic and user data. Discovery will pool them; results will not be "
+                   "comparable to either alone.")
     c1, c2 = st.columns(2)
     held_mode = c1.radio("Held-out (test) experiments", ["Automatic", "Choose manually"], horizontal=True)
     test_ids = ()
@@ -147,7 +126,7 @@ def render():
     if not (fs and pars and targets):
         st.warning("Select at least one function, one parsimony value and one target."); return
 
-    if st.button("▶ Run equation discovery", type="primary", disabled=(len(ids) < W.MIN_EXPERIMENTS)):
+    if st.button("▶ Run equation discovery", type="primary"):
         cfg = W.DiscoveryConfig(seeds=tuple(range(int(seeds_n))), generations=int(gens), pop=int(pop),
                                 parsimonies=tuple(pars), function_set=tuple(fs), size_penalty=float(pen),
                                 estimator=est, head_frames=int(head), anchored=anchored, targets=tuple(targets),
