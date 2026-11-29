@@ -35,9 +35,9 @@ in that terminal and activate again. Alternatively, skip activation and run
 
 ## Tracking a video
 1. **Experiment Library → "Load bundled SYNTHETIC experiments"** tracks the 12 bundled videos.
-2. In **Experiment Lab**, pick a video or upload your own (MP4 recommended), preview a frame, and select **Sample from frame**.
+2. In **Experiment Lab**, pick a video or upload your own (MP4 recommended), preview a frame, and sample the moving object’s colour. Real-world and uploaded videos open in sample mode with tighter colour tolerances; synthetic videos retain their preset workflow.
 3. Click the coloured object in the displayed frame. If clicking is unavailable, enter the full-frame x/y pixel coordinates. Adjust hue, saturation and brightness tolerance independently; a grey, dim, or mixed-colour sample is flagged. Manual HSV and preset colours remain available.
-4. Adjust the ROI, minimum object area, noise cleanup and maximum movement/gap settings. Run tracking, then inspect the detected positions over the original frame and the binary mask. Missing detections remain missing; coordinates are not interpolated.
+4. Adjust the ROI, minimum object area, noise cleanup and maximum movement/gap settings. The tracker follows nearby detections over time to reduce switching to similarly coloured background regions. Run tracking, then inspect the detected positions over the original frame and the binary mask. Missing detections remain missing; coordinates are not interpolated.
 5. Calibrate after reviewing the tracking preview, using a known reference length or direct px/m. Real-world videos require their own calibration; synthetic 40 px/m calibration is never applied to them.
 6. Save the experiment. A low detection rate or any gaps require explicit confirmation; fewer than three detected positions cannot be saved.
 7. **Motion Analysis → Equation Discovery → Scientific Validation**. Discovery requires at least 4 saved experiments. Choose **Both**, **Synthetic only**, or **Real-world / uploaded only** explicitly; the selection is shown in the experiment list and no source is silently substituted.

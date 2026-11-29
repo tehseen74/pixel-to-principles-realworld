@@ -123,7 +123,8 @@ def render():
     st.markdown("#### 2 · Tracking")
     c1, c2 = st.columns([1, 1])
     with c1:
-        mode = st.radio("Object colour", ["Preset colour", "Sample from frame", "Manual HSV"], horizontal=True)
+        mode = st.radio("Object colour", ["Preset colour", "Sample from frame", "Manual HSV"], horizontal=True,
+                        index=0 if source == "synthetic" else 1)
         ranges, sample = vision.RED_RANGES, None
         if mode == "Preset colour":
             name = st.selectbox("Colour", list(vision.PRESET_COLOURS), index=0)
@@ -131,9 +132,9 @@ def render():
         elif mode == "Sample from frame":
             st.caption("Click the coloured part of the object in the frame, or enter its full-frame pixel coordinates.")
             tol1, tol2, tol3 = st.columns(3)
-            htol = tol1.slider("Hue tolerance", 1, 60, 10)
-            stol = tol2.slider("Saturation tolerance", 10, 200, 70)
-            vtol = tol3.slider("Brightness tolerance", 10, 200, 70)
+            htol = tol1.slider("Hue tolerance", 1, 60, 5)
+            stol = tol2.slider("Saturation tolerance", 10, 200, 20)
+            vtol = tol3.slider("Brightness tolerance", 10, 200, 20)
             radius = st.slider("Sampling patch radius (px)", 0, 8, 2)
             frame_key = f"{path}:{fidx}"
             if st.session_state.get("lab_sample_frame_key") != frame_key:
@@ -185,7 +186,7 @@ def render():
         max_link = max(10, int(diagonal * 0.4))
         link_distance = st.slider(
             "Maximum movement per frame (px)", 5, max_link,
-            min(max(12, int(diagonal * 0.12)), max_link),
+            min(max(12, int(diagonal * 0.06)), max_link),
             help="Limits jumps to other same-colour objects; increase for fast objects.",
         )
         max_gap = st.slider("Recover after missed frames", 0, 15, 3,
@@ -217,7 +218,7 @@ def render():
                     max_link_distance=float(link_distance), max_gap_frames=int(max_gap),
                 )
             st.session_state["current"] = dict(
-                name=st.session_state.get("lab_name", "experiment"), video=path, result=res,
+                name=st.session_state.get("lab_name", "experiment"), source=source, video=path, result=res,
                 settings=track_settings,
             )
         except (vision.TrackingError, ValueError) as e:
@@ -285,6 +286,7 @@ def render():
     if ppm is None:
         return
     data = vision.pixels_to_motion(res.pixels, res.frame_indices, res.fps, float(ppm), (float(ox), float(oy)))
+    cur["motion_data"] = data
     st.dataframe(__import__("pandas").DataFrame(data, columns=["t [s]", "x [m]", "y [m]"]).head(8),
                  hide_index=True, **STRETCH)
 

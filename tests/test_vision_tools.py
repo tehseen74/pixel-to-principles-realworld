@@ -1,4 +1,6 @@
 """Computer-vision helpers used by the Experiment Lab (colour sampling, calibration, kinematics)."""
+from pathlib import Path
+
 import cv2
 import numpy as np
 import pytest
@@ -75,6 +77,27 @@ def test_component_click_coordinates_map_back_to_full_frame():
     pixels = np.array([[110, 150], [116, 153]], float)
     data = vision.pixels_to_motion(pixels, [4, 7], 30, 20, (40, 200))
     assert np.allclose(data, [[0, 3.5, 2.5], [0.1, 3.8, 2.35]])
+
+
+def test_real_world_sample_tracks_falling_ball_instead_of_red_background():
+    video = Path(__file__).resolve().parents[1] / "data" / "real_world" / "free_fall" / "video_0_fps30.mp4"
+    if not video.exists():
+        pytest.skip("Bundled real-world sample is unavailable")
+    frame = vision.read_frame(video, 0)
+    ranges, _ = vision.hsv_ranges_from_sample(
+        frame, (640, 70), radius=2, h_tol=5, s_tol=20, v_tol=20,
+    )
+    result = vision.track_video(
+        video, fps=30, px_per_m=1, origin=(0, 0), hsv_ranges=ranges, min_area=10,
+        min_frames=1, min_detection_rate=0, morphology_kernel=3,
+        max_link_distance=92, max_gap_frames=3,
+    )
+    steps = np.linalg.norm(np.diff(result.pixels, axis=0), axis=1)
+    assert result.n_detected == result.n_frames == 44
+    assert result.pixels[0, 0] == pytest.approx(640, abs=20)
+    assert result.pixels[0, 1] == pytest.approx(70, abs=20)
+    assert result.pixels[-1, 1] - result.pixels[0, 1] > 700
+    assert steps.max() < 40
 
 
 def test_wrong_colour_and_roi_fail_gracefully(video):

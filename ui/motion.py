@@ -25,7 +25,7 @@ def _source_picker(lib):
     sel = st.selectbox("Experiment", labels, index=idx)
     kind, eid = opts[sel]
     if kind == "cur":
-        return dict(id="current", data=cur["result"].data, source=cur["source"], kind="?", meta={},
+        return dict(id="current", data=cur.get("motion_data", cur["result"].data), source=cur["source"], kind="?", meta={},
                     video=cur.get("video"), video_declared=cur.get("video"))
     m = lib.meta(eid)
     return dict(id=eid, data=lib.load_track(eid), source=m.get("source", "uploaded"), kind=m.get("kind", "?"), meta=m,
