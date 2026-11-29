@@ -120,6 +120,33 @@ def test_roi_restricts_search(tmp_path):
         vision.track(p, roi=(250, 0, 60, 60), min_frames=30)
 
 
+def test_roi_detections_keep_full_frame_pixel_coordinates(tmp_path):
+    p = _ball_video(tmp_path / "roi-offset.mp4", start=(115, 145), step=(2, 1))
+    result = vision.track_video(p, px_per_m=10, origin=(0, 240), roi=(50, 80, 200, 140))
+    assert result.pixels[0] == pytest.approx((115, 145), abs=1.5)
+    assert result.data[0, 1] == pytest.approx(11.5, abs=0.15)
+    assert result.data[0, 2] == pytest.approx(9.5, abs=0.15)
+
+
+def test_temporal_continuity_avoids_large_blob_and_keeps_real_gaps_sparse(tmp_path):
+    frames = []
+    for i in range(30):
+        frame = np.full((240, 320, 3), 30, np.uint8)
+        if i not in (10, 11):
+            cv2.circle(frame, (60 + 4 * i, 130), 8, (0, 0, 255), -1)
+        if i >= 1:
+            cv2.circle(frame, (270, 30), 15, (0, 0, 255), -1)
+        frames.append(frame)
+    path = _write(tmp_path / "continuity-gaps.mp4", frames)
+    result = vision.track_video(path, origin=(0, 240), px_per_m=1, max_link_distance=20,
+                                min_detection_rate=0.5)
+    assert result.n_detected == 28
+    assert not {10, 11} & set(result.frame_indices)
+    row = int(np.where(result.frame_indices == 12)[0][0])
+    assert result.pixels[row, 0] == pytest.approx(108, abs=2)
+    assert result.data[row, 0] == pytest.approx(12 / 30)
+
+
 def test_tracker_recovers_synthetic_ground_truth(tmp_path):
     for m in synth.generate(out=tmp_path, n=4, seed=2, noise_levels=(0.0,)):
         tr = vision.track(m["video"])

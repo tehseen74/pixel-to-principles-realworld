@@ -26,19 +26,19 @@ def _undefined(tree):
 
 
 def test_no_undefined_names_in_app_ui_and_src():
-    bad = {f.name: u for f in FILES if (u := _undefined(ast.parse(f.read_text())))}
+    bad = {f.name: u for f in FILES if (u := _undefined(ast.parse(f.read_text(encoding="utf-8"))))}
     assert not bad, bad
 
 
 def test_no_machine_specific_absolute_paths():
     for f in FILES:
-        text = f.read_text()
+        text = f.read_text(encoding="utf-8")
         for needle in ("/content/", "/Users/", "C:\\\\", "/home/", "/mnt/"):
             assert needle not in text, f"{f.name} hard-codes {needle!r}"
 
 
 def test_every_page_is_wired_into_navigation():
-    app = (ROOT / "app.py").read_text()
+    app = (ROOT / "app.py").read_text(encoding="utf-8")
     for page in ("home", "lab", "motion", "discovery_page", "validation", "library", "methodology"):
         assert f"{page}.render" in app and callable(getattr(__import__(f"ui.{page}", fromlist=["render"]), "render", None))
 

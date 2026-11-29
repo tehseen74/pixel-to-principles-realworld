@@ -6,6 +6,7 @@ import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+from streamlit_image_coordinates import streamlit_image_coordinates
 
 from src import vision
 from src.workflow import WorkflowError
@@ -128,16 +129,38 @@ def render():
             name = st.selectbox("Colour", list(vision.PRESET_COLOURS), index=0)
             ranges = vision.PRESET_COLOURS[name]
         elif mode == "Sample from frame":
-            st.caption("Hover over the frame on the right to read pixel coordinates, then enter a point ON the object.")
-            sx = st.number_input("Sample x (px)", 0, W - 1, W // 2); sy = st.number_input("Sample y (px)", 0, H - 1, H // 2)
-            t1, t2 = st.columns(2)
-            htol = t1.slider("Hue tolerance", 2, 30, 10); stol = t2.slider("Sat/Val tolerance", 20, 120, 70)
+            st.caption("Click the coloured part of the object in the frame, or enter its full-frame pixel coordinates.")
+            tol1, tol2, tol3 = st.columns(3)
+            htol = tol1.slider("Hue tolerance", 1, 60, 10)
+            stol = tol2.slider("Saturation tolerance", 10, 200, 70)
+            vtol = tol3.slider("Brightness tolerance", 10, 200, 70)
+            radius = st.slider("Sampling patch radius (px)", 0, 8, 2)
+            frame_key = f"{path}:{fidx}"
+            if st.session_state.get("lab_sample_frame_key") != frame_key:
+                st.session_state.update(lab_sample_frame_key=frame_key, lab_sample_click_time=None,
+                                        lab_sample_x=W // 2, lab_sample_y=H // 2)
+            click = streamlit_image_coordinates(
+                frame, width=min(W, 640), key=f"sample_{hashlib.sha1(frame_key.encode()).hexdigest()[:12]}",
+                cursor="crosshair",
+            )
+            if click and click.get("unix_time") != st.session_state.get("lab_sample_click_time"):
+                try:
+                    point = vision.image_point_to_frame((click["x"], click["y"]),
+                                                        (click["width"], click["height"]), frame.shape)
+                    st.session_state.update(lab_sample_x=point[0], lab_sample_y=point[1],
+                                            lab_sample_click_time=click.get("unix_time"))
+                    st.success(f"Selected pixel: ({point[0]}, {point[1]})")
+                except (KeyError, TypeError, ValueError, vision.TrackingError) as e:
+                    st.error(f"Could not use that image point: {e}")
+            sx_col, sy_col = st.columns(2)
+            sx = sx_col.number_input("Sample x (px)", 0, W - 1, key="lab_sample_x")
+            sy = sy_col.number_input("Sample y (px)", 0, H - 1, key="lab_sample_y")
             sample = (sx, sy)
             try:
-                ranges, hsv = vision.hsv_ranges_from_sample(frame, sample, 4, htol, stol, stol)
+                ranges, hsv = vision.hsv_ranges_from_sample(frame, sample, radius, htol, stol, vtol)
                 st.caption(f"Sampled HSV ≈ ({hsv[0]:.0f}, {hsv[1]:.0f}, {hsv[2]:.0f})")
             except vision.TrackingError as e:
-                st.error(str(e)); ranges = None
+                st.warning(str(e)); ranges = None
         else:
             h1, h2 = st.slider("Hue range (0–180)", 0, 180, (0, 10))
             smin = st.slider("Min saturation", 0, 255, 120); vmin = st.slider("Min value", 0, 255, 80)
@@ -150,99 +173,150 @@ def render():
             rw = r3.number_input("ROI width", 1, W, W); rh = r4.number_input("ROI height", 1, H, H)
             roi = (int(rx), int(ry), int(min(rw, W - rx)), int(min(rh, H - ry)))
         e1, e2 = st.columns(2)
-        min_area = e1.number_input("Min blob area (px²)", 1, 5000, 5)
-        min_rate = e2.slider("Min detection rate", 0.1, 1.0, 0.5)
+        min_area = e1.number_input("Min object area (px²)", 1, 5000, 5 if source == "synthetic" else 10)
+        min_rate = e2.slider("Expected minimum detection rate", 0.1, 1.0, 0.75,
+                             help="Used to warn about weak tracks; tracking still shows detections for adjustment.")
         fps = e1.number_input("Frame rate (fps)", 1.0, 1000.0, float(info["fps"]), help="Timestamps = frame index / fps")
         max_frames = e2.number_input("Max frames (0 = all)", 0, 100000, 0)
+        morphology = st.select_slider("Noise cleanup strength", options=[1, 3, 5],
+                                      value=1 if source == "synthetic" else 3,
+                                      format_func=lambda value: "Off" if value == 1 else f"{value} px")
+        diagonal = float(np.hypot(W, H))
+        max_link = max(10, int(diagonal * 0.4))
+        link_distance = st.slider(
+            "Maximum movement per frame (px)", 5, max_link,
+            min(max(12, int(diagonal * 0.12)), max_link),
+            help="Limits jumps to other same-colour objects; increase for fast objects.",
+        )
+        max_gap = st.slider("Recover after missed frames", 0, 15, 3,
+                            help="After this many consecutive misses the tracker stops reacquiring distant blobs.")
     with c2:
-        syn = source == "synthetic"
-        # ------------------------------------------------------------ calibration
-        st.markdown("**Calibration**")
-        cal = st.radio("Scale", ["Known reference length", "Direct px / m"], horizontal=True, index=1 if syn else 0)
-        ref = None
-        if cal == "Direct px / m":
-            ppm = st.number_input("Pixels per metre", 0.01, 100000.0, 40.0 if syn else 100.0)
-        else:
-            q = st.columns(4)
-            p1x = q[0].number_input("P1 x", 0, W - 1, 0); p1y = q[1].number_input("P1 y", 0, H - 1, H // 2)
-            p2x = q[2].number_input("P2 x", 0, W - 1, W // 2); p2y = q[3].number_input("P2 y", 0, H - 1, H // 2)
-            length = st.number_input("Real distance P1–P2 (m)", 0.001, 1000.0, 1.0)
-            ref = ((p1x, p1y), (p2x, p2y))
-            try:
-                ppm = vision.px_per_m_from_reference(*ref, length)
-                st.caption(f"Scale = {ppm:.2f} px/m")
-            except vision.TrackingError as e:
-                st.error(str(e)); ppm = None
-        o1, o2 = st.columns(2)
-        ox = o1.number_input("Origin x (px)", 0.0, float(W), 40.0 if syn else 0.0)
-        oy = o2.number_input("Origin y (px)", 0.0, float(H), float(H - 40) if syn else float(H))
-        st.caption("Coordinates: x to the right, y UP, in metres from the origin pixel. "
-                   "Put the origin on a physically meaningful point (e.g. release point or ground).")
-        fig = _frame_fig(frame, roi, sample, (ox, oy), ref)
+        st.markdown("**Frame preview**")
+        st.caption("ROI is shown in full-frame pixels. Coordinates remain referenced to the full frame.")
+        fig = _frame_fig(frame, roi, sample)
         st.plotly_chart(fig, **STRETCH)
         if ranges is not None:
-            m = vision.mask_preview(frame, ranges, roi)
+            m = vision.mask_preview(frame, ranges, roi, int(morphology))
             st.caption(f"Tracker mask on this frame: {int((m > 0).sum())} px matched")
             st.image(m, clamp=True, **STRETCH)
 
-    # ---------------------------------------------------------------- 3. track
-    st.markdown("#### 3 · Process")
-    go_btn = st.button("▶ Track object and extract motion", type="primary", disabled=(ranges is None or ppm is None))
+    # ---------------------------------------------------------------- 3. track and inspect
+    st.markdown("#### 3 · Track and inspect")
+    track_settings = dict(source=source, fps=float(fps), roi=roi, min_area=int(min_area),
+                          hsv_ranges=ranges, morphology_kernel=int(morphology),
+                          max_link_distance=float(link_distance), max_gap_frames=int(max_gap),
+                          max_frames=int(max_frames) or None)
+    go_btn = st.button("▶ Track object and extract motion", type="primary", disabled=(ranges is None))
     if go_btn:
         try:
             with st.spinner("Tracking frames …"):
-                res = vision.track_video(path, fps=float(fps), px_per_m=float(ppm), origin=(float(ox), float(oy)),
-                                         hsv_ranges=ranges, roi=roi, min_area=int(min_area),
-                                         min_detection_rate=float(min_rate), max_frames=int(max_frames) or None)
+                res = vision.track_video(
+                    path, fps=float(fps), px_per_m=1.0, origin=(0.0, 0.0), hsv_ranges=ranges, roi=roi,
+                    min_area=int(min_area), min_frames=1, min_detection_rate=0.0,
+                    max_frames=int(max_frames) or None, morphology_kernel=int(morphology),
+                    max_link_distance=float(link_distance), max_gap_frames=int(max_gap),
+                )
             st.session_state["current"] = dict(
-                name=st.session_state.get("lab_name", "experiment"), source=source, video=path, result=res,
-                settings=dict(fps=float(fps), px_per_m=float(ppm), origin_px=[float(ox), float(oy)], roi=roi,
-                              min_area=int(min_area), hsv_ranges=[list(map(list, r)) for r in ranges],
-                              calibration="reference" if ref else "direct"))
+                name=st.session_state.get("lab_name", "experiment"), video=path, result=res,
+                settings=track_settings,
+            )
         except (vision.TrackingError, ValueError) as e:
             st.session_state["current"] = None
             st.error(f"Tracking failed: {e}")
             st.caption("Hints: check the colour mask above (the object should be white, background black); "
-                       "widen the tolerance, relax the ROI, or lower the minimum detection rate.")
+                       "widen the tolerance, relax the ROI, or adjust the minimum object area.")
 
     cur = st.session_state.get("current")
-    if not cur or cur.get("video") != path:
+    if not cur or cur.get("video") != path or cur.get("settings") != track_settings:
         return
     res = cur["result"]
-    st.success(f"Tracked {res.n_detected} of {res.n_frames} frames ({100 * res.detection_rate:.0f}%) at {res.fps:.1f} fps.")
+    st.success(f"Tracked {res.n_detected} of {res.n_frames} frames ({100 * res.detection_rate:.0f}%) "
+               f"at {res.fps:.1f} fps.")
     gaps = int(np.sum(np.diff(res.frame_indices) > 1))
-    if res.detection_rate < 0.9 or gaps:
+    max_gap = int(np.max(np.diff(res.frame_indices) - 1)) if len(res.frame_indices) > 1 else 0
+    unreliable = res.detection_rate < min_rate or gaps > 0
+    if unreliable:
         st.warning(f"{gaps} gap(s) in detection; the object was lost in {res.n_frames - res.n_detected} frame(s). "
-                   "Timestamps stay correct, but check the mask and lighting.")
-    k = st.slider("Inspect tracking at frame", 0, res.n_frames - 1, 0, key=f"insp_{Path(path).name}_{res.n_frames}")
+                   "Missing positions are not interpolated. Review the overlay and mask before saving.")
+    k = st.slider("Inspect tracking at frame", 0, res.n_frames - 1, 0,
+                  key=f"insp_{Path(path).name}_{res.n_frames}")
     det = np.where(res.frame_indices <= k)[0]
     try:
         f2 = vision.read_frame(path, k)
         cur_pt = res.pixels[det[-1]] if len(det) and res.frame_indices[det[-1]] == k else None
-        st.plotly_chart(_frame_fig(f2, roi, None, (ox, oy), None, res.pixels[det] if len(det) else None, cur_pt),
-                        **STRETCH)
+        preview_col, mask_col = st.columns(2)
+        preview_col.markdown("**Original frame and detected trajectory**")
+        preview_col.plotly_chart(_frame_fig(f2, roi, None, trail=res.pixels[det] if len(det) else None,
+                                            current=cur_pt), **STRETCH)
+        mask_col.markdown("**Binary colour mask**")
+        mask_col.image(vision.mask_preview(f2, ranges, roi, int(morphology)), clamp=True, **STRETCH)
     except vision.TrackingError as e:
         st.warning(str(e))
-    st.dataframe(__import__("pandas").DataFrame(res.data, columns=["t [s]", "x [m]", "y [m]"]).head(8),
+
+    # ---------------------------------------------------------------- 4. calibrate
+    st.markdown("#### 4 · Calibrate")
+    syn = source == "synthetic"
+    cal_key = hashlib.sha1(str(path).encode()).hexdigest()[:12]
+    cal = st.radio("Scale", ["Known reference length", "Direct px / m"], horizontal=True,
+                   index=1 if syn else 0, key=f"cal_mode_{cal_key}")
+    ref = None
+    if cal == "Direct px / m":
+        ppm = st.number_input("Pixels per metre", 0.01, 100000.0, 40.0 if syn else 100.0,
+                              key=f"ppm_{cal_key}")
+    else:
+        q = st.columns(4)
+        p1x = q[0].number_input("P1 x", 0, W - 1, 0, key=f"p1x_{cal_key}")
+        p1y = q[1].number_input("P1 y", 0, H - 1, H // 2, key=f"p1y_{cal_key}")
+        p2x = q[2].number_input("P2 x", 0, W - 1, W // 2, key=f"p2x_{cal_key}")
+        p2y = q[3].number_input("P2 y", 0, H - 1, H // 2, key=f"p2y_{cal_key}")
+        length = st.number_input("Real distance P1–P2 (m)", 0.001, 1000.0, 1.0, key=f"length_{cal_key}")
+        ref = ((p1x, p1y), (p2x, p2y))
+        try:
+            ppm = vision.px_per_m_from_reference(*ref, length)
+            st.caption(f"Scale = {ppm:.2f} px/m")
+        except vision.TrackingError as e:
+            st.error(str(e)); ppm = None
+    o1, o2 = st.columns(2)
+    ox = o1.number_input("Origin x (px)", 0.0, float(W), 40.0 if syn else 0.0, key=f"ox_{cal_key}")
+    oy = o2.number_input("Origin y (px)", 0.0, float(H), float(H - 40) if syn else float(H),
+                         key=f"oy_{cal_key}")
+    st.caption("Coordinates: x to the right, y UP, in metres from this full-frame origin. "
+               "Real-world clips need their own reference length or px/m calibration.")
+    if ppm is None:
+        return
+    data = vision.pixels_to_motion(res.pixels, res.frame_indices, res.fps, float(ppm), (float(ox), float(oy)))
+    st.dataframe(__import__("pandas").DataFrame(data, columns=["t [s]", "x [m]", "y [m]"]).head(8),
                  hide_index=True, **STRETCH)
 
-    # ---------------------------------------------------------------- 4. save
-    st.markdown("#### 4 · Save")
+    # ---------------------------------------------------------------- 5. save
+    st.markdown("#### 5 · Save")
     with st.form("save_exp"):
+        if unreliable:
+            confirm = st.checkbox("I reviewed the tracking preview and understand this track has misses or gaps.")
+        else:
+            confirm = True
         s1, s2 = st.columns(2)
         name = s1.text_input("Experiment name", cur["name"])
         kind = s2.selectbox("Motion type (label only)", ["free_fall", "projectile", "other"],
                             index=0 if "free" in cur["name"] else 1 if "proj" in cur["name"] else 0)
         notes = st.text_area("Notes", "")
-        ok = st.form_submit_button("Save to Experiment Library")
+        ok = st.form_submit_button("Save to Experiment Library", disabled=(res.n_detected < 3))
     if ok:
-        try:
-            eid = lib.save_experiment(name or "experiment", res.data, kind=kind, source=cur["source"],
-                                      video_path=cur["video"],
-                                      meta=dict(notes=notes, tracking=cur["settings"], fps=res.fps,
-                                                detection_rate=res.detection_rate))
-            st.session_state["analysis_id"] = eid
-            st.success(f"Saved as **{eid}**.")
-        except WorkflowError as e:
-            st.error(str(e))
+        if not confirm:
+            st.warning("Confirm that you reviewed the unreliable tracking preview before saving.")
+        else:
+            try:
+                tracking = dict(cur["settings"])
+                tracking.update(px_per_m=float(ppm), origin_px=[float(ox), float(oy)],
+                                calibration="reference" if ref else "direct")
+                eid = lib.save_experiment(name or "experiment", data, kind=kind, source=source,
+                                          video_path=path,
+                                          meta=dict(notes=notes, tracking=tracking, fps=res.fps,
+                                                    detection_rate=res.detection_rate, max_gap_frames=max_gap))
+                st.session_state["analysis_id"] = eid
+                st.success(f"Saved as **{eid}**.")
+            except WorkflowError as e:
+                st.error(str(e))
+    if res.n_detected < 3:
+        st.warning("At least 3 detected positions are required to save an experiment.")
     st.button("Go to Motion Analysis →", on_click=goto, args=("Motion Analysis",))
