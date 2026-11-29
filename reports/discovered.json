@@ -1,0 +1,18 @@
+{
+ "test_ids": [
+  "exp_10",
+  "exp_06",
+  "exp_02",
+  "exp_03"
+ ],
+ "y": "sub(mul(vy, t), sub(mul(t, t), sub(sub(sub(y0, mul(t, t)), mul(mul(t, t), t)), mul(t, t))))",
+ "y_complexity": {
+  "length": 23,
+  "depth": 6
+ },
+ "x": "add(x0, mul(t, vx))",
+ "x_complexity": {
+  "length": 5,
+  "depth": 2
+ }
+}

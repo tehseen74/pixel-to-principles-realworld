@@ -1,0 +1,98 @@
+[
+  {
+    "name": "video_0_fps30",
+    "kind": "free_fall",
+    "source": "real-world",
+    "fps": 30,
+    "video": "data\\real_world\\free_fall\\video_0_fps30.mp4",
+    "dataset": "Morpheus Real-World Physics Videos",
+    "dataset_url": "https://huggingface.co/datasets/physics-from-video/morpheus-real-world",
+    "license": "MIT",
+    "sha256": "fc0b43dfa61c2a949812ddc1e25c6c69deadf8690880f43542b553bebdec8d99",
+    "calibration": "Not supplied; calibrate from a known reference in Experiment Lab."
+  },
+  {
+    "name": "video_2_fps30",
+    "kind": "free_fall",
+    "source": "real-world",
+    "fps": 30,
+    "video": "data\\real_world\\free_fall\\video_2_fps30.mp4",
+    "dataset": "Morpheus Real-World Physics Videos",
+    "dataset_url": "https://huggingface.co/datasets/physics-from-video/morpheus-real-world",
+    "license": "MIT",
+    "sha256": "b2dff9fd05be061b77fdac1feaff106946400d4b515e9be855253e762f89e323",
+    "calibration": "Not supplied; calibrate from a known reference in Experiment Lab."
+  },
+  {
+    "name": "video_3_fps30",
+    "kind": "free_fall",
+    "source": "real-world",
+    "fps": 30,
+    "video": "data\\real_world\\free_fall\\video_3_fps30.mp4",
+    "dataset": "Morpheus Real-World Physics Videos",
+    "dataset_url": "https://huggingface.co/datasets/physics-from-video/morpheus-real-world",
+    "license": "MIT",
+    "sha256": "46ea4db3dcd503eab8094e287adbccb1e7dd66c5ff8ca51f489b6a855073afb4",
+    "calibration": "Not supplied; calibrate from a known reference in Experiment Lab."
+  },
+  {
+    "name": "video_4_fps30",
+    "kind": "free_fall",
+    "source": "real-world",
+    "fps": 30,
+    "video": "data\\real_world\\free_fall\\video_4_fps30.mp4",
+    "dataset": "Morpheus Real-World Physics Videos",
+    "dataset_url": "https://huggingface.co/datasets/physics-from-video/morpheus-real-world",
+    "license": "MIT",
+    "sha256": "d8938d5949aad64c5d0ffdd66eb46abb985e0e26e11ea4ef8e01b5f618474334",
+    "calibration": "Not supplied; calibrate from a known reference in Experiment Lab."
+  },
+  {
+    "name": "video_5_fps30_cropped",
+    "kind": "projectile",
+    "source": "real-world",
+    "fps": 30,
+    "video": "data\\real_world\\projectile\\video_5_fps30_cropped.mp4",
+    "dataset": "Morpheus Real-World Physics Videos",
+    "dataset_url": "https://huggingface.co/datasets/physics-from-video/morpheus-real-world",
+    "license": "MIT",
+    "sha256": "2d9062d5b273a4fc8816c067522c1182702e8a874e91554cc4f14fe3693966eb",
+    "calibration": "Not supplied; calibrate from a known reference in Experiment Lab."
+  },
+  {
+    "name": "video_6_fps30_cropped",
+    "kind": "projectile",
+    "source": "real-world",
+    "fps": 30,
+    "video": "data\\real_world\\projectile\\video_6_fps30_cropped.mp4",
+    "dataset": "Morpheus Real-World Physics Videos",
+    "dataset_url": "https://huggingface.co/datasets/physics-from-video/morpheus-real-world",
+    "license": "MIT",
+    "sha256": "5faed870c3f41aa430274a25b8df55e34389e1652cecfdeaae5bca3e1209464e",
+    "calibration": "Not supplied; calibrate from a known reference in Experiment Lab."
+  },
+  {
+    "name": "video_7_fps30_cropped",
+    "kind": "projectile",
+    "source": "real-world",
+    "fps": 30,
+    "video": "data\\real_world\\projectile\\video_7_fps30_cropped.mp4",
+    "dataset": "Morpheus Real-World Physics Videos",
+    "dataset_url": "https://huggingface.co/datasets/physics-from-video/morpheus-real-world",
+    "license": "MIT",
+    "sha256": "d1400d6d982d0ffb233835c1667a0c3547a9bb42228bfaba4fdcf356e0c1dbb3",
+    "calibration": "Not supplied; calibrate from a known reference in Experiment Lab."
+  },
+  {
+    "name": "video_8_fps30_cropped",
+    "kind": "projectile",
+    "source": "real-world",
+    "fps": 30,
+    "video": "data\\real_world\\projectile\\video_8_fps30_cropped.mp4",
+    "dataset": "Morpheus Real-World Physics Videos",
+    "dataset_url": "https://huggingface.co/datasets/physics-from-video/morpheus-real-world",
+    "license": "MIT",
+    "sha256": "7fcfa24acf9f3e25066235346585db275819ae3681ba7e34f45cc95499dc4e7b",
+    "calibration": "Not supplied; calibrate from a known reference in Experiment Lab."
+  }
+]

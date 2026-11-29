@@ -1,0 +1,10 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.ipynb_checkpoints/
+# user data created at runtime (uploads, saved experiments, converted videos)
+workspace/
+*.tmp

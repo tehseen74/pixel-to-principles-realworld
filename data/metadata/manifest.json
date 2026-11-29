@@ -1,0 +1,122 @@
+[
+ {
+  "id": "exp_00",
+  "video": "../synthetic/exp_00_free_fall.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_01",
+  "video": "../synthetic/exp_01_free_fall.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_02",
+  "video": "../synthetic/exp_02_free_fall.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_03",
+  "video": "../synthetic/exp_03_free_fall.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_04",
+  "video": "../synthetic/exp_04_free_fall.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_05",
+  "video": "../synthetic/exp_05_free_fall.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_06",
+  "video": "../synthetic/exp_06_projectile.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_07",
+  "video": "../synthetic/exp_07_projectile.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_08",
+  "video": "../synthetic/exp_08_projectile.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_09",
+  "video": "../synthetic/exp_09_projectile.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_10",
+  "video": "../synthetic/exp_10_projectile.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ },
+ {
+  "id": "exp_11",
+  "video": "../synthetic/exp_11_projectile.mp4",
+  "fps": 30,
+  "px_per_m": 40.0,
+  "origin_px": [
+   40,
+   440
+  ]
+ }
+]

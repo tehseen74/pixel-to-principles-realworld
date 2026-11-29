@@ -1,0 +1,7 @@
+config,target,seed,est,secs,raw,n_candidates,test_RMSE_raw_gplearn,poly,n_terms,coef_t2,has_t3,test_forecast_RMSE
+D:multi-seed select + anchored joint refinement [y],y,0,"ParamEstimator(k=10, method='poly_head', deg=2)",53.2,,6,,-4.93839*t**2 + t*vy + y0,3,-4.938388824462891,False,0.0367667218511498
+D:multi-seed select + anchored joint refinement [y],y,1,"ParamEstimator(k=10, method='poly_head', deg=2)",57.0,,6,,-4.93839*t**2 + t*vy + y0,3,-4.938388824462891,False,0.0367667218511498
+D:multi-seed select + anchored joint refinement [y],y,2,"ParamEstimator(k=10, method='poly_head', deg=2)",60.9,,6,,-4.90881*t**2 + t*vy - 0.025646*t + y0,4,-4.908805847167969,False,0.0365356139308043
+D:multi-seed select + anchored joint refinement [x],x,0,"ParamEstimator(k=10, method='poly_head', deg=2)",13.2,,6,,t*vx + x0,2,,False,0.0302529945325136
+D:multi-seed select + anchored joint refinement [x],x,1,"ParamEstimator(k=10, method='poly_head', deg=2)",14.6,,6,,t*vx + x0,2,,False,0.0302529945325136
+D:multi-seed select + anchored joint refinement [x],x,2,"ParamEstimator(k=10, method='poly_head', deg=2)",13.7,,6,,t*vx + x0,2,,False,0.0302529945325136
